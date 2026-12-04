@@ -1,0 +1,8 @@
+[
+{
+  "directory": "D:/workspace/demo/cpp_build/build/RelWithDebInfo",
+  "command": "C:\\PROGRA~1\\MICROS~1\\2022\\PROFES~1\\VC\\Tools\\MSVC\\1444~1.352\\bin\\Hostx64\\x64\\cl.exe  /nologo /TP -external:IC:\\Users\\admin\\.conan2\\p\\b\\fmt34ef57115476e\\p\\include -external:W0 /DWIN32 /D_WINDOWS /EHsc /Zi /O2 /Ob1 /DNDEBUG -std:c++17 -MD /utf-8 /FoCMakeFiles\\hello.dir\\src\\main.cpp.obj /FdCMakeFiles\\hello.dir\\ /FS -c D:\\workspace\\demo\\cpp_build\\src\\main.cpp",
+  "file": "D:\\workspace\\demo\\cpp_build\\src\\main.cpp",
+  "output": "CMakeFiles\\hello.dir\\src\\main.cpp.obj"
+}
+]
