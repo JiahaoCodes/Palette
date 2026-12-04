@@ -61,3 +61,23 @@ cmake --build --preset Release --target hello_benchmarks
 ```
 
 在命令面板中运行 `CMake: Select Configure Preset` 选择预设，再运行 `CMake: Configure`。配置成功后，CMake Tools 会将 `build/<预设名>/compile_commands.json` 复制到项目根目录。切换预设后，重新运行 `CMake: Configure` 即可刷新根目录的文件。`.clangd` 中的 `CompilationDatabase: .` 让 clangd 从项目根目录读取这份编译数据库。
+
+## 在 VS Code 中配置 clangd 路径
+
+在本机开发时，在 VS Code 用户设置中把 `clangd.path` 指向本机的 clangd，例如 VS2022 自带的 clangd：
+
+```json
+{
+  "clangd.path": "C:\\Program Files\\Microsoft Visual Studio\\2022\\...\\VC\\Tools\\Llvm\\x64\\bin\\clangd.exe"
+}
+```
+
+通过 Remote - SSH 连接 Ubuntu 编译时，需要改为在**远程设置**中把 `clangd.path` 设为 `clangd`。连接远程后在命令面板运行 `Preferences: Open Remote Settings (JSON)`（或打开设置界面中的 `Remote [SSH: 主机名]` 标签页），写入：
+
+```json
+{
+  "clangd.path": "clangd"
+}
+```
+
+远程设置的优先级高于用户设置，因此连接远程时会自动使用远程值，本地的用户设置无需改动。若 `clangd` 不在远程的 `PATH` 中，则改为填写其绝对路径。
