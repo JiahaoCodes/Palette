@@ -25,3 +25,22 @@ if(BUILD_TESTING)
   add_executable(hello_benchmarks benchmarks/greeting_benchmark.cpp)
   target_link_libraries(hello_benchmarks PRIVATE hello_greeting benchmark::benchmark)
 endif()
+
+# Expose the current preset's compile_commands.json in the source root for clangd.
+if(CMAKE_EXPORT_COMPILE_COMMANDS)
+  set(_compile_commands "${CMAKE_BINARY_DIR}/compile_commands.json")
+  set(_compile_commands_root "${CMAKE_SOURCE_DIR}/compile_commands.json")
+
+  file(REMOVE "${_compile_commands_root}")
+  file(CREATE_LINK "${_compile_commands}" "${_compile_commands_root}" SYMBOLIC RESULT _link_result)
+
+  if(NOT _link_result STREQUAL "0")
+    # Creating symlinks on Windows usually requires elevated privileges, so fall
+    # back to refreshing a copy on every build.
+    add_custom_target(update_compile_commands ALL
+      COMMAND ${CMAKE_COMMAND} -E copy_if_different
+              "${_compile_commands}" "${_compile_commands_root}"
+      COMMENT "Updating compile_commands.json in the source directory"
+      VERBATIM)
+  endif()
+endif()

@@ -52,15 +52,9 @@ cmake --build --preset Release --target hello_benchmarks
 
 ## 在 VS Code 中同步编译数据库
 
-用 VS Code 打开项目根目录并安装 CMake Tools 扩展。项目的 `.vscode/settings.json` 已配置编译数据库的复制目标。
+编译数据库的同步由 `CMakeLists.txt` 自动完成，不依赖仓库中的 `.vscode` 配置。用 VS Code 打开项目根目录并安装 CMake Tools 扩展后，在命令面板中运行 `CMake: Select Configure Preset` 选择预设，再运行 `CMake: Configure` 即可。
 
-```json
-{
-  "cmake.copyCompileCommands": "${workspaceFolder}/compile_commands.json"
-}
-```
-
-在命令面板中运行 `CMake: Select Configure Preset` 选择预设，再运行 `CMake: Configure`。配置成功后，CMake Tools 会将 `build/<预设名>/compile_commands.json` 复制到项目根目录。切换预设后，重新运行 `CMake: Configure` 即可刷新根目录的文件。`.clangd` 中的 `CompilationDatabase: .` 让 clangd 从项目根目录读取这份编译数据库。
+配置阶段会在项目根目录创建指向 `build/<预设名>/compile_commands.json` 的符号链接，切换预设并重新配置后会自动指向新的构建目录。如果系统无法创建符号链接（例如 Windows 未开启开发者模式或没有管理员权限），则改为在构建时将文件复制到根目录，此时需要在配置后执行一次构建才会更新。根目录的 `compile_commands.json` 已在 `.gitignore` 中忽略。`.clangd` 中的 `CompilationDatabase: .` 让 clangd 从项目根目录读取这份编译数据库。
 
 ## 在 VS Code 中配置 clangd 路径
 
