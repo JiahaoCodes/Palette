@@ -38,7 +38,7 @@ tools.cmake.cmaketoolchain:generator=Ninja
 | `ci/profiles/linux-gcc` | GCC 13 | x86_64 | libstdc++11，`gcc-13` / `g++-13` |
 | `ci/profiles/macos-appleclang` | AppleClang 16 | armv8（Apple Silicon） | libc++ |
 
-编译器版本和架构必须匹配实际环境。这些样例不会安装编译器；Linux 修改版本时也要修改 `compiler_executables`。macOS 使用当前 `xcode-select` 选中的工具链。除 Windows 本机工具链外，其他平台目前只验证 profile 解析，尚未验证真实构建。
+编译器版本和架构必须匹配实际环境。这些样例不会安装编译器；Linux 修改版本时也要修改 `compiler_executables`。macOS 明确使用 `/usr/bin/clang` 与 `/usr/bin/clang++`，由 `xcode-select` 选择实际的 Xcode 工具链，避免误用 PATH 中的 Homebrew LLVM。本机已验证 Windows 构建；Linux/macOS 的实际构建以对应 CI job 的运行结果为准。
 
 普通本地开发可以沿用机器的 `default` profile，脚本会叠加公共配置，不修改全局 profile。需要明确选定工具链时，在项目根目录运行以下任意一条：
 
@@ -60,7 +60,7 @@ cmake "-DCONAN_HOST_PROFILE=./ci/profiles/macos-appleclang" -P conan_install.cma
 conan profile show -pr:h ./ci/profiles/windows-msvc -pr:h ./ci/profiles/common -pr:b ./ci/profiles/windows-msvc -pr:b ./ci/profiles/common
 ```
 
-预期 host/build 都显示 `compiler.cppstd=20`、`build_type=Release`、`*:shared=False` 和 Ninja。后续 CI 应明确指定匹配 runner 的工具链 profile；自动探测只用于本地起步。profile 的组合规则见 [Conan 官方文档](https://docs.conan.io/2/reference/config_files/profiles.html)。
+预期 host/build 都显示 `compiler.cppstd=20`、`build_type=Release`、`*:shared=False` 和 Ninja。CI 已明确指定匹配 runner 的工具链 profile；自动探测只用于本地起步。profile 的组合规则见 [Conan 官方文档](https://docs.conan.io/2/reference/config_files/profiles.html)。
 
 ## 安装 Conan 依赖
 
@@ -106,31 +106,42 @@ cmake --build --preset Release --target prism_core_benchmarks
 
 在 Windows 上运行 `.\build\Release\prism_core_benchmarks.exe`，在 Linux 和 macOS 上运行 `./build/Release/prism_core_benchmarks`。示例程序同目录下名为 `palette_sandbox`（Windows 带 `.exe` 后缀），预期输出 `Hello, Palette!`。
 
-## 第一条 CI：Windows / MSVC / Release
+## CI：Windows / Linux / macOS
 
 流水线定义在 [`.github/workflows/ci.yml`](.github/workflows/ci.yml)。它在推送到 `master`、向 `master` 提交 PR 时自动运行，也支持在默认分支上的 Actions 页面手动运行。
 
-当前流程是：获取源码 → 准备 Python 3.12 → 安装 Conan 2.29.1 → 初始化 VS2022 的 MSVC x64 / 14.4 工具集 → 输出工具版本 → 配置 ConanCenter → 安装 Release 依赖 → CMake 配置 → 编译 → CTest 单元测试。
+当前使用一个矩阵定义三个 Release 构建测试任务。每个任务拥有独立的 runner，复用同一套依赖安装、配置、编译和测试命令：
+
+| 任务 | runner | 工具链与架构 | shell |
+|---|---|---|---|
+| Windows MSVC Release | `windows-2022` | VS2022 / MSVC 14.4 / x86_64 | PowerShell (`pwsh`) |
+| Linux GCC Release | `ubuntu-24.04` | GCC 13 / x86_64 | Bash |
+| macOS AppleClang Release | `macos-15` | Xcode 16.2 / AppleClang 16 / arm64 | Bash |
+
+每个任务的流程是：获取源码 → 准备 Python 3.12 → 安装 Conan 2.29.1 → 准备对应平台工具链 → 输出工具版本 → 配置 ConanCenter → 安装 Release 依赖 → CMake 配置 → 编译 → CTest 单元测试。
 
 | workflow 字段 | 当前含义 |
 |---|---|
 | `on` | 哪些事件触发运行 |
-| `jobs.windows-release` | 一个 Windows Release 构建测试任务 |
-| `runs-on: windows-2022` | 使用 GitHub 托管的 Windows Server 2022 runner |
+| `jobs.build-test.strategy.matrix.include` | 显式列出三个平台对应的 runner、shell 和 profile |
+| `runs-on: ${{ matrix.os }}` | 根据当前矩阵条目分配 GitHub 托管 runner |
+| `fail-fast: false` | 一个平台失败时，其他平台继续完成，保留各自诊断结果 |
 | `uses` | 执行可复用的 Action，例如获取源码、准备 Python 和 MSVC 环境 |
-| `run` | 执行 shell 命令；当前使用 PowerShell |
+| `run` | 使用当前矩阵条目的 shell 执行命令 |
 | `env.CONAN_HOME` | 本次 job 独立的 Conan 配置与缓存目录 |
 
-CMake、Ninja 和 VS2022 使用 runner 预装版本，MSVC 工具集选择与 `windows-msvc` profile 对应的 14.4 系列；系统镜像及其预装软件仍会更新，具体版本以 `Check build tools` 日志为准。Python 固定到 3.12 系列，Conan 固定为 2.29.1。
+CMake、Ninja 和编译器使用 runner 预装版本。Windows 初始化 MSVC 14.4，Linux 通过 profile 选择 `gcc-13` / `g++-13`；macOS 显式切换到预装的 Xcode 16.2，以匹配 AppleClang 16，并检查编译器版本与 arm64 架构。Xcode 的版本号不等于 AppleClang 版本号，例如 Xcode 16.4 对应 AppleClang 17，不能直接替换当前选择。runner 软件清单可在 [Ubuntu 24.04](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md) 和 [macOS 15 arm64](https://github.com/actions/runner-images/blob/main/images/macos/macos-15-arm64-Readme.md) 中查看。
 
-第一版只从 ConanCenter 安装公开依赖，不接入自建 Artifactory，也不需要配置 Secrets。构建会生成性能测试程序，但本轮只运行单元测试；缓存、矩阵、产物上传和发布在后续步骤加入。
+系统镜像及其预装软件仍会更新，具体版本以环境检查步骤的日志为准；Python 固定到 3.12 系列，Conan 固定为 2.29.1。
+
+当前只从 ConanCenter 安装公开依赖，不接入自建 Artifactory，也不需要配置 Secrets。构建会生成性能测试程序，但只运行单元测试；Linux Debug 配置、缓存、产物上传和发布在后续步骤加入。
 
 首次运行步骤：
 
 1. 提交并推送 workflow 与相关文档到 `master`。
 2. 打开 GitHub 仓库的 **Actions → CI**，选择对应提交的运行记录。
-3. 展开 **Windows MSVC Release**，按步骤查看日志。某一步失败时，优先查看第一个失败步骤。
-4. 验收预期：依赖安装、配置、编译通过，CTest 显示当前 2 个测试全部通过，job 为绿色。如果没有发现任何测试，`--no-tests=error` 会让任务失败。
+3. 分别展开 **Windows MSVC Release**、**Linux GCC Release** 和 **macOS AppleClang Release**，按步骤查看日志。某一步失败时，优先查看第一个失败步骤。
+4. 验收预期：三个任务均完成依赖安装、配置和编译，CTest 各显示当前 2 个测试全部通过。如果没有发现任何测试，`--no-tests=error` 会让对应任务失败。
 
 实际构建与测试命令仍可在 VS2022 x64 开发者终端中复现：
 

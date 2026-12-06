@@ -7,3 +7,7 @@ arch=armv8
 compiler=apple-clang
 compiler.version=16
 compiler.libcxx=libc++
+
+[conf]
+# Use Apple's selected Xcode toolchain, even if Homebrew LLVM is also on PATH.
+tools.build:compiler_executables={"c": "/usr/bin/clang", "cpp": "/usr/bin/clang++"}

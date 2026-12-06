@@ -1,6 +1,6 @@
 # Palette / Prism 项目规划
 
-> 状态：M1.1 单平台 CI 配置已创建，待 GitHub 首次运行验收；尚未开始渲染实现
+> 状态：CI 已扩展为 Windows/Linux/macOS Release 三平台矩阵，待远端验收；尚未开始渲染实现
 > 最后更新：2026-12-07
 > 定位：以 CI/CD 学习为主线、以跨平台渲染库与场景编辑器为载体的练习项目，未来可能演进为正式项目。
 > 许可证：MIT
@@ -140,7 +140,7 @@ Secrets 是加密存储的，但**工作流代码在运行时可以读取并外�
 | GUI | wxWidgets 3.2.12 | 已确认 |
 | 测试 | GoogleTest 1.17.0 + CTest；Google Benchmark 1.9.4 | 已接入最小示例 |
 | 质量 | clang-format + clang-tidy | 待接入 |
-| CI | GitHub Actions；已创建 Windows/MSVC Release，后续扩展 4 组合矩阵 | 待远端验收 |
+| CI | GitHub Actions；已创建三平台 Release 矩阵，后续加入 Linux Debug 与缓存 | 待远端验收 |
 | 打包 | CPack；首版 zip/tar.gz | 待讨论 |
 | 版本 | git tag → semver → 编译期注入 | 待实现 |
 | 工具链 | Windows：MSVC 19.4 + Ninja；Linux：仅 GCC；macOS：AppleClang | 已确认 |
@@ -150,9 +150,9 @@ Secrets 是加密存储的，但**工作流代码在运行时可以读取并外�
 ### 6.1 当前 Conan 配置约定
 
 - `ci/profiles/common` 统一 C++20、默认 Release、第三方依赖 `shared=False` 与 Ninja；由安装脚本在工具链 profile 之后叠加。
-- 提供 Windows/MSVC 194、Linux/GCC 13、macOS arm64/AppleClang 16 工具链样例；Linux 仅保留 GCC，版本必须匹配实际安装；跨平台真实构建尚待 CI 验证。
+- 提供 Windows/MSVC 194、Linux/GCC 13、macOS arm64/AppleClang 16 工具链 profile；Linux 仅保留 GCC。CI 分别选择 windows-2022/MSVC 14.4、ubuntu-24.04/GCC 13、macos-15 arm64/Xcode 16.2；macOS 显式使用系统 clang，版本与架构匹配检查随 CI 执行。
 - 编译器、标准库、架构保留必要的平台差异；Windows 保持动态 MSVC 运行时。这里的依赖静态库策略不等于最终发布产物的运行时打包决策。
-- 本地默认复用机器 `default` profile，再叠加公共配置，不修改全局 profile。CI 后续明确指定工具链 profile。
+- 本地默认复用机器 `default` profile，再叠加公共配置，不修改全局 profile。CI 已明确指定工具链 profile。
 - 安装脚本通过 `CONAN_HOST_PROFILE` / `CONAN_BUILD_PROFILE` 选择工具链；原生构建默认相同，build 工具保持 Release，host 构建类型由 `CMAKE_BUILD_TYPE` 决定。
 - profiles 不能代替依赖 lockfile；lockfile、远程仓库接入和缓存策略继续按 CI/CD 阶段推进。
 - 2026-12-06 验证：当时四份工具链样例 × 三种构建类型的 profile 解析通过（Linux/Clang 样例后续已移除）；本机 Windows/MSVC 194 的 Release、Debug 离线依赖安装、配置、构建及各 2 个单元测试通过，sandbox 输出 `Hello, Palette!`，Release 性能测试可运行。
@@ -195,7 +195,7 @@ M0 只创建其中的最小子集，不一次性铺满。
 
 ### 8.1 触发
 
-当前 M1.1 实现：`.github/workflows/ci.yml` 在推送 `master`、向 `master` 创建/更新 PR 时触发，并支持默认分支上的手动运行。只有 Windows/MSVC x64 Release 一个 job，依次准备环境、安装依赖、配置、编译和运行单元测试；使用 ConanCenter 与独立 Conan 目录，暂不接入自建 Artifactory，不配置额外 Secrets。下面的多 job、矩阵和发布流程属于后续目标。
+当前实现：`.github/workflows/ci.yml` 在推送 `master`、向 `master` 创建/更新 PR 时触发，并支持默认分支上的手动运行。`build-test` 矩阵包含 Windows/MSVC x64 Release、Linux/GCC x64 Release、macOS/AppleClang arm64 Release 三个条目，复用依赖安装、配置、编译和单元测试步骤。Windows 使用 PowerShell，Linux/macOS 使用 Bash；`fail-fast: false` 使一个平台失败时其他平台仍继续执行。每个任务使用 ConanCenter 与独立 Conan 目录，暂不接入自建 Artifactory，不配置额外 Secrets。下面的质量门禁、第四个矩阵条目、产物和发布流程属于后续目标。
 
 2026-12-07 本地验证：actionlint 检查通过，7 个 PowerShell `run` 步骤语法解析通过；在全新 Conan 缓存中仅使用 ConanCenter，成功安装依赖并重放 Release 配置、编译和测试命令，当前 2 个测试全部通过，sandbox 输出 `Hello, Palette!`。GitHub runner 上的首次运行及受控测试失败验证尚未执行。
 
@@ -254,7 +254,7 @@ tag v*:
 | M0.2 | 最小 CMake 工程（单配置 Ninja） | 已有根 CMake、三个 presets、`src/`；名称对齐 Palette/Prism | 本机 configure + build 成功；正式模块拆分后置 |
 | M0.3 | Conan + GoogleTest | 已有 `conanfile.py`、`tests/`；另有 `benchmarks/` | `ctest` 全绿；性能测试可运行 |
 | M1.1 | 单平台 CI | 已创建 `.github/workflows/ci.yml`，Windows/MSVC x64 Release | 待推送后在 Actions 验证构建 + 测试通过，并验证测试失败可使 CI 失败 |
-| M1.2 | 矩阵 + 缓存 | 修改 `ci.yml` | 4 个组合全绿 |
+| M1.2 | 矩阵 + 缓存 | 已加入三平台 Release 矩阵；Linux Debug 与缓存待加入 | 先验收三平台，再完成 4 个组合与缓存验证 |
 | M1.3 | 产物 + badge | 修改 `ci.yml`、`README.md` | 可下载 artifact，README 显示 badge |
 | M2.1 | Conan profiles + lockfile | 公共 profile 与工具链样例已提前加入；`conan.lock` 待实现 | 本机与 CI 使用一致配置策略并锁定依赖 |
 | M2.2 | CI 私有仓库接入 | 修改 workflow + 文档 | CI 命中 Artifactory 二进制 |
@@ -279,7 +279,7 @@ tag v*:
 - **wxWidgets 构建成本**：首次构建慢，Linux 需要 GTK 开发包；需预编译并推送私有仓库。
 - **无 GPU 的 CI**：渲染效果不能作为门禁；用编译 + CPU 单测 + 软件渲染冒烟。
 - **Vulkan on macOS**：需 MoltenVK；RHI 预留 Metal 后端空间。
-- **矩阵/缓存维护**：先 4 个组合，稳定后再扩展。
+- **矩阵/缓存维护**：先验收当前三平台 Release，后续加入 Linux Debug 形成 4 个组合，再逐步加入缓存。
 - **学习节奏**：每步文件少、验证明确，避免“一次生成太多、细节丢失”。
 
 ---
@@ -301,7 +301,7 @@ tag v*:
 ## 12. 下一步
 
 1. ~~讨论并确定工具链~~（已完成）。
-2. 推送已创建的 M1.1 workflow，在 Actions 验证 Windows Release 的依赖安装、构建与单元测试；再以一次受控测试失败验证失败路径并恢复。`LICENSE` 仍待补齐。
+2. 推送三平台矩阵更新，在 Actions 验证 Windows、Linux、macOS 的 Release 依赖安装、构建与单元测试；再以一次受控测试失败验证失败路径并恢复。`LICENSE` 仍待补齐。
 3. 按 M1–M4 逐步加入矩阵、缓存、质量检查、打包和发布；暂不开始渲染实现。
 4. 打包目标与首版产物形态在 M4 前讨论。
 
@@ -318,3 +318,5 @@ tag v*:
 | 2026-12-07 | 创建首条 Windows/MSVC x64 Release CI：准备 Python 3.12、Conan 2.29.1 和 MSVC 14.4 环境，复用预装 CMake/Ninja，使用 ConanCenter；支持 master push、PR 和手动触发，待远端运行验收；暂缓 Artifactory 接入 |
 | 2026-12-07 | 首次远端 CI 在依赖安装时报告空 profile；本地复现 PowerShell 拆分未加引号的 `-D...=./...` 参数，修复 workflow 与文档中的引号，安装脚本增加空 profile 检查和 profile 选择日志；待推送修复后远端复跑 |
 | 2026-12-07 | 修复验证：通过 pip 安装 Conan 2.29.1，在 PowerShell 中使用无 default profile 的独立 Conan 目录和已有公开依赖缓存，依赖安装脚本、Release 配置/构建及 2 个单元测试通过；空 host/build profile 的提前报错与 actionlint 检查通过 |
+| 2026-12-07 | CI 扩展为三平台 Release 矩阵：新增 ubuntu-24.04/GCC 13 与 macos-15 arm64/Xcode 16.2（AppleClang 16）；按平台选择 shell 与 profile，macOS profile 显式指定系统 clang，关闭矩阵 fail-fast；实际 Linux/macOS 构建待远端验收 |
+| 2026-12-07 | 三平台矩阵静态验证：actionlint 通过；渲染后的 Windows 7 个 PowerShell 步骤、Linux 7 个及 macOS 8 个 Bash 步骤语法检查通过，三份组合 profile 均解析为预期编译器、架构、Release 与 C++20；本轮未执行实际 Linux/macOS 构建 |
