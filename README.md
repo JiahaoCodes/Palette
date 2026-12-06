@@ -104,6 +104,43 @@ cmake --build --preset Release --target prism_core_benchmarks
 
 在 Windows 上运行 `.\build\Release\prism_core_benchmarks.exe`，在 Linux 和 macOS 上运行 `./build/Release/prism_core_benchmarks`。示例程序同目录下名为 `palette_sandbox`（Windows 带 `.exe` 后缀），预期输出 `Hello, Palette!`。
 
+## 第一条 CI：Windows / MSVC / Release
+
+流水线定义在 [`.github/workflows/ci.yml`](.github/workflows/ci.yml)。它在推送到 `master`、向 `master` 提交 PR 时自动运行，也支持在默认分支上的 Actions 页面手动运行。
+
+当前流程是：获取源码 → 准备 Python 3.12 → 安装 Conan 2.29.1 → 初始化 VS2022 的 MSVC x64 / 14.4 工具集 → 输出工具版本 → 配置 ConanCenter → 安装 Release 依赖 → CMake 配置 → 编译 → CTest 单元测试。
+
+| workflow 字段 | 当前含义 |
+|---|---|
+| `on` | 哪些事件触发运行 |
+| `jobs.windows-release` | 一个 Windows Release 构建测试任务 |
+| `runs-on: windows-2022` | 使用 GitHub 托管的 Windows Server 2022 runner |
+| `uses` | 执行可复用的 Action，例如获取源码、准备 Python 和 MSVC 环境 |
+| `run` | 执行 shell 命令；当前使用 PowerShell |
+| `env.CONAN_HOME` | 本次 job 独立的 Conan 配置与缓存目录 |
+
+CMake、Ninja 和 VS2022 使用 runner 预装版本，MSVC 工具集选择与 `windows-msvc` profile 对应的 14.4 系列；系统镜像及其预装软件仍会更新，具体版本以 `Check build tools` 日志为准。Python 固定到 3.12 系列，Conan 固定为 2.29.1。
+
+第一版只从 ConanCenter 安装公开依赖，不接入自建 Artifactory，也不需要配置 Secrets。构建会生成性能测试程序，但本轮只运行单元测试；缓存、矩阵、产物上传和发布在后续步骤加入。
+
+首次运行步骤：
+
+1. 提交并推送 workflow 与相关文档到 `master`。
+2. 打开 GitHub 仓库的 **Actions → CI**，选择对应提交的运行记录。
+3. 展开 **Windows MSVC Release**，按步骤查看日志。某一步失败时，优先查看第一个失败步骤。
+4. 验收预期：依赖安装、配置、编译通过，CTest 显示当前 2 个测试全部通过，job 为绿色。如果没有发现任何测试，`--no-tests=error` 会让任务失败。
+
+实际构建与测试命令仍可在 VS2022 x64 开发者终端中复现：
+
+```sh
+cmake -DCMAKE_BUILD_TYPE=Release -DCONAN_HOST_PROFILE=./ci/profiles/windows-msvc -P conan_install.cmake
+cmake --preset Release
+cmake --build --preset Release
+ctest --test-dir build/Release --output-on-failure --no-tests=error
+```
+
+本地使用本机已有的 Conan 配置；workflow 中的独立 `CONAN_HOME` 和 ConanCenter 准备步骤保证远端不依赖本地的私有仓库配置。后续还应通过一次受控的测试失败，验证 CI 能正确报告失败，再恢复测试。
+
 ## 在 VS Code 中同步编译数据库
 
 编译数据库的同步由 `CMakeLists.txt` 自动完成，不依赖仓库中的 `.vscode` 配置。用 VS Code 打开项目根目录并安装 CMake Tools 扩展后，在命令面板中运行 `CMake: Select Configure Preset` 选择预设，再运行 `CMake: Configure` 即可。

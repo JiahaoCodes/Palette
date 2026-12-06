@@ -1,7 +1,7 @@
 # Palette / Prism 项目规划
 
-> 状态：CI/CD 优先推进；已有最小构建、单元测试与性能测试示例，尚未开始渲染实现
-> 最后更新：2026-12-06
+> 状态：M1.1 单平台 CI 配置已创建，待 GitHub 首次运行验收；尚未开始渲染实现
+> 最后更新：2026-12-07
 > 定位：以 CI/CD 学习为主线、以跨平台渲染库与场景编辑器为载体的练习项目，未来可能演进为正式项目。
 > 许可证：MIT
 
@@ -140,7 +140,7 @@ Secrets 是加密存储的，但**工作流代码在运行时可以读取并外�
 | GUI | wxWidgets 3.2.12 | 已确认 |
 | 测试 | GoogleTest 1.17.0 + CTest；Google Benchmark 1.9.4 | 已接入最小示例 |
 | 质量 | clang-format + clang-tidy | 待接入 |
-| CI | GitHub Actions，4 组合矩阵（Windows 使用 Ninja） | 待搭建 |
+| CI | GitHub Actions；已创建 Windows/MSVC Release，后续扩展 4 组合矩阵 | 待远端验收 |
 | 打包 | CPack；首版 zip/tar.gz | 待讨论 |
 | 版本 | git tag → semver → 编译期注入 | 待实现 |
 | 工具链 | Windows：MSVC 19.4 + Ninja；Linux：仅 GCC；macOS：AppleClang | 已确认 |
@@ -194,6 +194,10 @@ M0 只创建其中的最小子集，不一次性铺满。
 ## 8. CI/CD 流水线设计
 
 ### 8.1 触发
+
+当前 M1.1 实现：`.github/workflows/ci.yml` 在推送 `master`、向 `master` 创建/更新 PR 时触发，并支持默认分支上的手动运行。只有 Windows/MSVC x64 Release 一个 job，依次准备环境、安装依赖、配置、编译和运行单元测试；使用 ConanCenter 与独立 Conan 目录，暂不接入自建 Artifactory，不配置额外 Secrets。下面的多 job、矩阵和发布流程属于后续目标。
+
+2026-12-07 本地验证：actionlint 检查通过，7 个 PowerShell `run` 步骤语法解析通过；在全新 Conan 缓存中仅使用 ConanCenter，成功安装依赖并重放 Release 配置、编译和测试命令，当前 2 个测试全部通过，sandbox 输出 `Hello, Palette!`。GitHub runner 上的首次运行及受控测试失败验证尚未执行。
 
 ```text
 PR / push:
@@ -249,7 +253,7 @@ tag v*:
 | M0.1 | 仓库元数据 | 已有 `.gitignore`、`README.md`；`LICENSE` 待补 | README 说明当前示例与长期方向；补齐 MIT 文件后完成此项 |
 | M0.2 | 最小 CMake 工程（单配置 Ninja） | 已有根 CMake、三个 presets、`src/`；名称对齐 Palette/Prism | 本机 configure + build 成功；正式模块拆分后置 |
 | M0.3 | Conan + GoogleTest | 已有 `conanfile.py`、`tests/`；另有 `benchmarks/` | `ctest` 全绿；性能测试可运行 |
-| M1.1 | 单平台 CI | `.github/workflows/ci.yml`（1 个） | Actions 上构建 + 测试通过 |
+| M1.1 | 单平台 CI | 已创建 `.github/workflows/ci.yml`，Windows/MSVC x64 Release | 待推送后在 Actions 验证构建 + 测试通过，并验证测试失败可使 CI 失败 |
 | M1.2 | 矩阵 + 缓存 | 修改 `ci.yml` | 4 个组合全绿 |
 | M1.3 | 产物 + badge | 修改 `ci.yml`、`README.md` | 可下载 artifact，README 显示 badge |
 | M2.1 | Conan profiles + lockfile | 公共 profile 与工具链样例已提前加入；`conan.lock` 待实现 | 本机与 CI 使用一致配置策略并锁定依赖 |
@@ -297,7 +301,7 @@ tag v*:
 ## 12. 下一步
 
 1. ~~讨论并确定工具链~~（已完成）。
-2. 以已对齐命名的最小示例继续搭建 M1.1 单平台 CI，验证依赖安装、构建与单元测试；补齐 `LICENSE`。
+2. 推送已创建的 M1.1 workflow，在 Actions 验证 Windows Release 的依赖安装、构建与单元测试；再以一次受控测试失败验证失败路径并恢复。`LICENSE` 仍待补齐。
 3. 按 M1–M4 逐步加入矩阵、缓存、质量检查、打包和发布；暂不开始渲染实现。
 4. 打包目标与首版产物形态在 M4 前讨论。
 
@@ -311,3 +315,4 @@ tag v*:
 | 2026-12-04 | 确定 Windows MSVC 19.4 + Ninja（本地与 CI）、C++20、wxWidgets 3.2.12、macOS arm64、公开仓库、MIT © songjiahao；暂不做多配置与 clang-cl；Artifactory HTTPS 风险暂缓 |
 | 2026-12-06 | 确认长期方向不变，近期先完成 CI/CD，再进入正式项目代码；现有示例对齐 Palette/Prism 命名与 C++20，保留三个单配置 presets；加入项目公共 Conan profile 与平台工具链样例，更新现状及下一步 |
 | 2026-12-06 | 确认 Linux 仅支持 GCC，移除 Linux/Clang profile，规划中的 Linux Debug 构建改用 GCC；构建矩阵仍为 4 个组合，clang-format、clang-tidy 和 clangd 工具继续保留 |
+| 2026-12-07 | 创建首条 Windows/MSVC x64 Release CI：准备 Python 3.12、Conan 2.29.1 和 MSVC 14.4 环境，复用预装 CMake/Ninja，使用 ConanCenter；支持 master push、PR 和手动触发，待远端运行验收；暂缓 Artifactory 接入 |
