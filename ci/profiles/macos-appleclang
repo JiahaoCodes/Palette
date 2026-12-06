@@ -1,0 +1,9 @@
+# Toolchain settings. conan_install.cmake composes this with ./common.
+
+# Example toolchain: AppleClang 16 on Apple Silicon.
+[settings]
+os=Macos
+arch=armv8
+compiler=apple-clang
+compiler.version=16
+compiler.libcxx=libc++

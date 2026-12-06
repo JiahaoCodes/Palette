@@ -1,29 +1,30 @@
-cmake_minimum_required(VERSION 3.23)
-project(hello_fmt LANGUAGES CXX)
+cmake_minimum_required(VERSION 3.28)
+project(Palette LANGUAGES CXX)
 
 find_package(fmt CONFIG REQUIRED)
 
-add_library(hello_greeting STATIC src/greeting.cpp)
-target_include_directories(hello_greeting PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
-target_compile_features(hello_greeting PUBLIC cxx_std_17)
-target_link_libraries(hello_greeting PRIVATE fmt::fmt)
+add_library(prism_core STATIC src/greeting.cpp)
+target_include_directories(prism_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
+target_compile_features(prism_core PUBLIC cxx_std_20)
+set_target_properties(prism_core PROPERTIES CXX_EXTENSIONS OFF)
+target_link_libraries(prism_core PRIVATE fmt::fmt)
 
-add_executable(hello src/main.cpp)
-target_link_libraries(hello PRIVATE hello_greeting)
+add_executable(palette_sandbox src/main.cpp)
+target_link_libraries(palette_sandbox PRIVATE prism_core)
 
 include(CTest)
 if(BUILD_TESTING)
   find_package(GTest CONFIG REQUIRED)
   find_package(benchmark CONFIG REQUIRED)
 
-  add_executable(hello_tests tests/greeting_test.cpp)
-  target_link_libraries(hello_tests PRIVATE hello_greeting GTest::gtest_main)
+  add_executable(prism_core_tests tests/greeting_test.cpp)
+  target_link_libraries(prism_core_tests PRIVATE prism_core GTest::gtest_main)
 
   include(GoogleTest)
-  gtest_discover_tests(hello_tests DISCOVERY_MODE PRE_TEST)
+  gtest_discover_tests(prism_core_tests DISCOVERY_MODE PRE_TEST)
 
-  add_executable(hello_benchmarks benchmarks/greeting_benchmark.cpp)
-  target_link_libraries(hello_benchmarks PRIVATE hello_greeting benchmark::benchmark)
+  add_executable(prism_core_benchmarks benchmarks/greeting_benchmark.cpp)
+  target_link_libraries(prism_core_benchmarks PRIVATE prism_core benchmark::benchmark)
 endif()
 
 # Expose the current preset's compile_commands.json in the source root for clangd.

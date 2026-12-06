@@ -1,0 +1,12 @@
+# Toolchain settings. conan_install.cmake composes this with ./common.
+
+# Example toolchain: install GCC 13 or adjust both the version and executables.
+[settings]
+os=Linux
+arch=x86_64
+compiler=gcc
+compiler.version=13
+compiler.libcxx=libstdc++11
+
+[conf]
+tools.build:compiler_executables={"c": "gcc-13", "cpp": "g++-13"}

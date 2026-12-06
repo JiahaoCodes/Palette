@@ -2,12 +2,12 @@
 
 #include <gtest/gtest.h>
 
-TEST(GreetingTest, FormatsName)
+TEST(PrismGreetingTest, FormatsName)
 {
-    EXPECT_EQ(make_greeting("world"), "Hello, world!");
+    EXPECT_EQ(prism::make_greeting("world"), "Hello, world!");
 }
 
-TEST(GreetingTest, PreservesBracesInName)
+TEST(PrismGreetingTest, PreservesBracesInName)
 {
-    EXPECT_EQ(make_greeting("C++ {fmt}"), "Hello, C++ {fmt}!");
+    EXPECT_EQ(prism::make_greeting("C++ {fmt}"), "Hello, C++ {fmt}!");
 }

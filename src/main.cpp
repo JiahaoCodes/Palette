@@ -4,5 +4,5 @@
 
 int main()
 {
-    std::cout << make_greeting("world") << '\n';
+    std::cout << prism::make_greeting("Palette") << '\n';
 }

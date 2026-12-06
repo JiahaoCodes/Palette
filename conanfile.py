@@ -2,7 +2,7 @@ from conan import ConanFile
 from conan.tools.cmake import CMakeToolchain, cmake_layout
 
 
-class HelloFmt(ConanFile):
+class PaletteConan(ConanFile):
     settings = "os", "arch", "compiler", "build_type"
     requires = "fmt/12.1.0"
     generators = "CMakeDeps"

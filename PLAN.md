@@ -1,7 +1,7 @@
 # Palette / Prism 项目规划
 
-> 状态：规划中（M0 进行中）
-> 最后更新：2026-12-04
+> 状态：CI/CD 优先推进；已有最小构建、单元测试与性能测试示例，尚未开始渲染实现
+> 最后更新：2026-12-06
 > 定位：以 CI/CD 学习为主线、以跨平台渲染库与场景编辑器为载体的练习项目，未来可能演进为正式项目。
 > 许可证：MIT
 
@@ -14,6 +14,8 @@ Palette 不是为了对标 bgfx 的功能规模，而是为了在真实工程中
 - 写代码 → 提交 → 自动格式化/静态检查 → 多平台构建 → 自动测试 → 打包 → 打标签发布
 - 理解流水线、矩阵构建、缓存、构建产物、凭据管理、可复现构建
 - 为未来迁移到自建 GitLab、扩展为正式项目打基础
+
+**当前推进方式（2026-12-06 确认）**：长期方向保持；近期以现有最小示例完成 CI/CD，再开始正式渲染与编辑器代码。先对齐 Palette/Prism 命名，保留现有 `src/`、`tests/`、`benchmarks/` 结构，不提前铺设渲染模块。当前目标为 `prism_core`、`palette_sandbox`、`prism_core_tests`、`prism_core_benchmarks`，库函数使用 `prism` 命名空间。
 
 ### 1.1 工作约定（学习优先）
 
@@ -130,18 +132,30 @@ Secrets 是加密存储的，但**工作流代码在运行时可以读取并外�
 | 领域 | 选择 | 状态 |
 |---|---|---|
 | 构建 | CMake ≥ 3.28（本地 3.31）+ Ninja + CMakePresets | 已确认 |
-| 配置策略 | 单配置 Ninja；先 Release，Debug 按需增加独立 preset/目录 | 已确认 |
+| 配置策略 | 单配置 Ninja；已有 Release、Debug、RelWithDebInfo 独立 preset/目录 | 已接入 |
 | 语言 | C++20 | 已确认 |
 | 依赖 | Conan 2 + Artifactory（virtual 读、local 写） | 已确认环境 |
 | 图形 | 自研 RHI；OpenGL 4.1 Core + Vulkan 1.2 | 已定方向 |
 | 窗口（sandbox） | GLFW 3.4 | 待接入 |
 | GUI | wxWidgets 3.2.12 | 已确认 |
-| 测试 | GoogleTest 1.16 + CTest | 待接入 |
+| 测试 | GoogleTest 1.17.0 + CTest；Google Benchmark 1.9.4 | 已接入最小示例 |
 | 质量 | clang-format + clang-tidy | 待接入 |
 | CI | GitHub Actions，4 组合矩阵（Windows 使用 Ninja） | 待搭建 |
 | 打包 | CPack；首版 zip/tar.gz | 待讨论 |
 | 版本 | git tag → semver → 编译期注入 | 待实现 |
-| 工具链 | Windows：MSVC 19.4 + Ninja；Linux：GCC/Clang；macOS：AppleClang | 已确认 |
+| 工具链 | Windows：MSVC 19.4 + Ninja；Linux：仅 GCC；macOS：AppleClang | 已确认 |
+
+---
+
+### 6.1 当前 Conan 配置约定
+
+- `ci/profiles/common` 统一 C++20、默认 Release、第三方依赖 `shared=False` 与 Ninja；由安装脚本在工具链 profile 之后叠加。
+- 提供 Windows/MSVC 194、Linux/GCC 13、macOS arm64/AppleClang 16 工具链样例；Linux 仅保留 GCC，版本必须匹配实际安装；跨平台真实构建尚待 CI 验证。
+- 编译器、标准库、架构保留必要的平台差异；Windows 保持动态 MSVC 运行时。这里的依赖静态库策略不等于最终发布产物的运行时打包决策。
+- 本地默认复用机器 `default` profile，再叠加公共配置，不修改全局 profile。CI 后续明确指定工具链 profile。
+- 安装脚本通过 `CONAN_HOST_PROFILE` / `CONAN_BUILD_PROFILE` 选择工具链；原生构建默认相同，build 工具保持 Release，host 构建类型由 `CMAKE_BUILD_TYPE` 决定。
+- profiles 不能代替依赖 lockfile；lockfile、远程仓库接入和缓存策略继续按 CI/CD 阶段推进。
+- 2026-12-06 验证：当时四份工具链样例 × 三种构建类型的 profile 解析通过（Linux/Clang 样例后续已移除）；本机 Windows/MSVC 194 的 Release、Debug 离线依赖安装、配置、构建及各 2 个单元测试通过，sandbox 输出 `Hello, Palette!`，Release 性能测试可运行。
 
 ---
 
@@ -173,6 +187,8 @@ Palette/
 
 M0 只创建其中的最小子集，不一次性铺满。
 
+上面是长期目标结构。当前示例继续使用 `src/`、`tests/`、`benchmarks/`，已提前加入 `ci/profiles/`；正式渲染代码开始时再逐步拆出 `modules/` 和 `apps/`。
+
 ---
 
 ## 8. CI/CD 流水线设计
@@ -195,7 +211,7 @@ tag v*:
 - **build-test**：矩阵
   - Windows / MSVC 19.4 + Ninja / Release
   - Ubuntu / GCC / Release
-  - Ubuntu / Clang / Debug
+  - Ubuntu / GCC / Debug
   - macOS arm64 / AppleClang / Release
 
   步骤：初始化编译环境（Windows 需 MSVC 开发环境）→ conan install（lockfile + 私有仓库）→ CMake configure/build → ctest（JUnit XML）→ CPack → 上传 artifact。
@@ -230,13 +246,13 @@ tag v*:
 
 | 步骤 | 内容 | 新增/修改文件 | 验收 |
 |---|---|---|---|
-| M0.1 | 仓库元数据 | `.gitignore`、`README.md`、`LICENSE`（约 3 个） | 文件创建完成，README 说明项目；待首次提交 |
-| M0.2 | 最小 CMake 工程（单配置 Ninja，Release） | 根 `CMakeLists.txt`、`modules/render_core/` 下 3 个文件、`CMakePresets.json`（约 5 个） | 本机 configure + build 成功 |
-| M0.3 | Conan + GoogleTest | `conanfile.py`、`tests/` 下 2 个文件，改根 CMake（约 4 个） | `ctest` 全绿 |
+| M0.1 | 仓库元数据 | 已有 `.gitignore`、`README.md`；`LICENSE` 待补 | README 说明当前示例与长期方向；补齐 MIT 文件后完成此项 |
+| M0.2 | 最小 CMake 工程（单配置 Ninja） | 已有根 CMake、三个 presets、`src/`；名称对齐 Palette/Prism | 本机 configure + build 成功；正式模块拆分后置 |
+| M0.3 | Conan + GoogleTest | 已有 `conanfile.py`、`tests/`；另有 `benchmarks/` | `ctest` 全绿；性能测试可运行 |
 | M1.1 | 单平台 CI | `.github/workflows/ci.yml`（1 个） | Actions 上构建 + 测试通过 |
 | M1.2 | 矩阵 + 缓存 | 修改 `ci.yml` | 4 个组合全绿 |
 | M1.3 | 产物 + badge | 修改 `ci.yml`、`README.md` | 可下载 artifact，README 显示 badge |
-| M2.1 | Conan profiles + lockfile | `ci/profiles/`、`conan.lock`（约 4 个） | 本机与 CI 使用同一 profile |
+| M2.1 | Conan profiles + lockfile | 公共 profile 与工具链样例已提前加入；`conan.lock` 待实现 | 本机与 CI 使用一致配置策略并锁定依赖 |
 | M2.2 | CI 私有仓库接入 | 修改 workflow + 文档 | CI 命中 Artifactory 二进制 |
 | M3.1 | 格式检查 | `.clang-format`、CI job（约 2 个） | 格式不通过时 job 失败 |
 | M3.2 | 静态分析 | `.clang-tidy`、CI job（约 2 个） | tidy 报告可下载 |
@@ -266,8 +282,8 @@ tag v*:
 
 ## 11. 待决事项
 
-- [x] **工具链**：Windows 使用 MSVC 19.4 + Ninja；Windows CI 也使用 Ninja；暂不使用 clang-cl；macOS 先 arm64；Linux GCC/Clang。
-- [x] **配置策略**：暂不做多配置；单配置 Ninja，先 Release，Debug 按需增加独立 preset/目录。
+- [x] **工具链**：Windows 使用 MSVC 19.4 + Ninja；Windows CI 也使用 Ninja；暂不使用 clang-cl；macOS 先 arm64；Linux 仅 GCC。
+- [x] **配置策略**：暂不做多配置生成器；单配置 Ninja，Release、Debug、RelWithDebInfo 各用独立 preset/目录。
 - [x] **C++ 标准**：C++20。
 - [x] **wxWidgets 版本**：3.2.12。
 - [x] **公开仓库**：使用公开仓库。
@@ -281,8 +297,9 @@ tag v*:
 ## 12. 下一步
 
 1. ~~讨论并确定工具链~~（已完成）。
-2. 开始 M0.1：只创建仓库元数据文件，验证后再进入 M0.2。
-3. 打包目标与首版产物形态在 M4 前讨论。
+2. 以已对齐命名的最小示例继续搭建 M1.1 单平台 CI，验证依赖安装、构建与单元测试；补齐 `LICENSE`。
+3. 按 M1–M4 逐步加入矩阵、缓存、质量检查、打包和发布；暂不开始渲染实现。
+4. 打包目标与首版产物形态在 M4 前讨论。
 
 ---
 
@@ -292,3 +309,5 @@ tag v*:
 |---|---|
 | 2026-12-04 | 初稿；确定 Palette/Prism 命名、MIT 协议、公开仓库倾向；记录 Conan 环境实测结果 |
 | 2026-12-04 | 确定 Windows MSVC 19.4 + Ninja（本地与 CI）、C++20、wxWidgets 3.2.12、macOS arm64、公开仓库、MIT © songjiahao；暂不做多配置与 clang-cl；Artifactory HTTPS 风险暂缓 |
+| 2026-12-06 | 确认长期方向不变，近期先完成 CI/CD，再进入正式项目代码；现有示例对齐 Palette/Prism 命名与 C++20，保留三个单配置 presets；加入项目公共 Conan profile 与平台工具链样例，更新现状及下一步 |
+| 2026-12-06 | 确认 Linux 仅支持 GCC，移除 Linux/Clang profile，规划中的 Linux Debug 构建改用 GCC；构建矩阵仍为 4 个组合，clang-format、clang-tidy 和 clangd 工具继续保留 |

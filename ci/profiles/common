@@ -1,0 +1,11 @@
+# Shared project policy. Compose after the machine/toolchain profile.
+[settings]
+# Applied to both contexts; conan_install.cmake overrides only host build_type.
+build_type=Release
+compiler.cppstd=20
+
+[options]
+*:shared=False
+
+[conf]
+tools.cmake.cmaketoolchain:generator=Ninja
