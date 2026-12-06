@@ -316,3 +316,5 @@ tag v*:
 | 2026-12-06 | 确认长期方向不变，近期先完成 CI/CD，再进入正式项目代码；现有示例对齐 Palette/Prism 命名与 C++20，保留三个单配置 presets；加入项目公共 Conan profile 与平台工具链样例，更新现状及下一步 |
 | 2026-12-06 | 确认 Linux 仅支持 GCC，移除 Linux/Clang profile，规划中的 Linux Debug 构建改用 GCC；构建矩阵仍为 4 个组合，clang-format、clang-tidy 和 clangd 工具继续保留 |
 | 2026-12-07 | 创建首条 Windows/MSVC x64 Release CI：准备 Python 3.12、Conan 2.29.1 和 MSVC 14.4 环境，复用预装 CMake/Ninja，使用 ConanCenter；支持 master push、PR 和手动触发，待远端运行验收；暂缓 Artifactory 接入 |
+| 2026-12-07 | 首次远端 CI 在依赖安装时报告空 profile；本地复现 PowerShell 拆分未加引号的 `-D...=./...` 参数，修复 workflow 与文档中的引号，安装脚本增加空 profile 检查和 profile 选择日志；待推送修复后远端复跑 |
+| 2026-12-07 | 修复验证：通过 pip 安装 Conan 2.29.1，在 PowerShell 中使用无 default profile 的独立 Conan 目录和已有公开依赖缓存，依赖安装脚本、Release 配置/构建及 2 个单元测试通过；空 host/build profile 的提前报错与 actionlint 检查通过 |

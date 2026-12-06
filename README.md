@@ -43,10 +43,12 @@ tools.cmake.cmaketoolchain:generator=Ninja
 普通本地开发可以沿用机器的 `default` profile，脚本会叠加公共配置，不修改全局 profile。需要明确选定工具链时，在项目根目录运行以下任意一条：
 
 ```sh
-cmake -DCONAN_HOST_PROFILE=./ci/profiles/windows-msvc -P conan_install.cmake
-cmake -DCONAN_HOST_PROFILE=./ci/profiles/linux-gcc -P conan_install.cmake
-cmake -DCONAN_HOST_PROFILE=./ci/profiles/macos-appleclang -P conan_install.cmake
+cmake "-DCONAN_HOST_PROFILE=./ci/profiles/windows-msvc" -P conan_install.cmake
+cmake "-DCONAN_HOST_PROFILE=./ci/profiles/linux-gcc" -P conan_install.cmake
+cmake "-DCONAN_HOST_PROFILE=./ci/profiles/macos-appleclang" -P conan_install.cmake
 ```
+
+在 PowerShell 中，为包含相对路径的整个 `-D` 参数加引号。未加引号的 `-DCONAN_HOST_PROFILE=./...` 可能被拆成 `-DCONAN_HOST_PROFILE=` 和单独的路径，导致 CMake 收到空 profile；安装脚本现在会提前检查并报告这种错误。
 
 `host` 是目标程序运行的平台，`build` 是构建工具运行的平台；当前原生构建默认使用同一个工具链 profile，必要时可用 `CONAN_BUILD_PROFILE` 单独指定。公共配置会叠加到两个上下文；`CMAKE_BUILD_TYPE` 只覆盖 host 构建类型，build 工具默认仍为 Release。不要在 MSVC profile 中固定 `compiler.runtime_type`，让 Conan 按构建类型推导。
 
@@ -133,7 +135,7 @@ CMake、Ninja 和 VS2022 使用 runner 预装版本，MSVC 工具集选择与 `w
 实际构建与测试命令仍可在 VS2022 x64 开发者终端中复现：
 
 ```sh
-cmake -DCMAKE_BUILD_TYPE=Release -DCONAN_HOST_PROFILE=./ci/profiles/windows-msvc -P conan_install.cmake
+cmake -DCMAKE_BUILD_TYPE=Release "-DCONAN_HOST_PROFILE=./ci/profiles/windows-msvc" -P conan_install.cmake
 cmake --preset Release
 cmake --build --preset Release
 ctest --test-dir build/Release --output-on-failure --no-tests=error

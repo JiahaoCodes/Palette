@@ -19,6 +19,15 @@ if(NOT DEFINED CONAN_BUILD_PROFILE)
   set(CONAN_BUILD_PROFILE "${CONAN_HOST_PROFILE}")
 endif()
 
+foreach(profile_variable IN ITEMS CONAN_HOST_PROFILE CONAN_BUILD_PROFILE)
+  if("${${profile_variable}}" STREQUAL "")
+    message(FATAL_ERROR
+      "${profile_variable} is empty. In PowerShell, quote the entire argument, "
+      "for example: \"-D${profile_variable}=./ci/profiles/windows-msvc\""
+    )
+  endif()
+endforeach()
+
 if(CONAN_HOST_PROFILE STREQUAL "default" OR CONAN_BUILD_PROFILE STREQUAL "default")
   execute_process(
     COMMAND "${CONAN_EXECUTABLE}" profile detect --exist-ok
@@ -34,6 +43,8 @@ if(CONAN_OFFLINE)
 endif()
 
 # common defaults both contexts to Release; only host build_type is overridden.
+message(STATUS "Conan host profile: ${CONAN_HOST_PROFILE}")
+message(STATUS "Conan build profile: ${CONAN_BUILD_PROFILE}")
 execute_process(
   COMMAND "${CONAN_EXECUTABLE}" install .
     --profile:host "${CONAN_HOST_PROFILE}"
