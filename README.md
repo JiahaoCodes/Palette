@@ -85,6 +85,28 @@ cmake --preset RelWithDebInfo
 cmake --build --preset RelWithDebInfo
 ```
 
+## 第三方库示例
+
+三个示例分别演示 CLI11 的参数解析和校验、spdlog 的彩色控制台日志和级别过滤，以及 fmt 的字符串格式化和对齐。
+在项目根目录安装依赖并构建 Release 示例：
+
+```sh
+cmake -P conan_install.cmake
+cmake --preset Release
+cmake --build --preset Release --target cli11_example spdlog_example fmt_example
+```
+
+在 PowerShell 中运行：
+
+```powershell
+.\build\Release\examples\cli11_example.exe --help
+.\build\Release\examples\cli11_example.exe --name Prism --count 2 --excited
+.\build\Release\examples\spdlog_example.exe
+.\build\Release\examples\fmt_example.exe
+```
+
+在 Linux 和 macOS 上使用 `./build/Release/examples/` 下的同名程序，省略 `.exe` 后缀。
+
 ## 单元测试和性能测试
 
 GoogleTest 和 Google Benchmark 由 Conan 安装，目标名称分别为 `prism_core_tests` 和 `prism_core_benchmarks`。用 `Debug` 构建并通过 CTest 运行单元测试。

@@ -2,6 +2,8 @@ cmake_minimum_required(VERSION 3.28)
 project(Palette LANGUAGES CXX)
 
 find_package(fmt CONFIG REQUIRED)
+find_package(CLI11 CONFIG REQUIRED)
+find_package(spdlog CONFIG REQUIRED)
 
 add_library(prism_core STATIC src/greeting.cpp)
 target_include_directories(prism_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
@@ -11,6 +13,8 @@ target_link_libraries(prism_core PRIVATE fmt::fmt)
 
 add_executable(palette_sandbox src/main.cpp)
 target_link_libraries(palette_sandbox PRIVATE prism_core)
+
+add_subdirectory(examples)
 
 include(CTest)
 if(BUILD_TESTING)
