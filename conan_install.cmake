@@ -41,6 +41,13 @@ set(remote_args)
 if(CONAN_OFFLINE)
   list(APPEND remote_args --no-remote)
 endif()
+set(system_package_args)
+if(CONAN_INSTALL_SYSTEM_DEPS)
+  list(APPEND system_package_args
+    --conf:host tools.system.package_manager:mode=install
+    --conf:host tools.system.package_manager:sudo=True
+  )
+endif()
 
 # common defaults both contexts to Release; only host build_type is overridden.
 message(STATUS "Conan host profile: ${CONAN_HOST_PROFILE}")
@@ -54,6 +61,7 @@ execute_process(
     --settings:host "build_type=${CMAKE_BUILD_TYPE}"
     --build=missing
     ${remote_args}
+    ${system_package_args}
   WORKING_DIRECTORY "${CMAKE_CURRENT_LIST_DIR}"
   COMMAND_ERROR_IS_FATAL ANY
 )

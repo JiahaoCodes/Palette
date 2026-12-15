@@ -87,13 +87,21 @@ cmake --build --preset RelWithDebInfo
 
 ## 第三方库示例
 
-三个示例分别演示 CLI11 的参数解析和校验、spdlog 的彩色控制台日志和级别过滤，以及 fmt 的字符串格式化和对齐。
+四个示例分别演示 CLI11 的参数解析和校验、spdlog 的彩色控制台日志和级别过滤、fmt 的字符串格式化和对齐，以及 Dear ImGui 的交互界面。
+`imgui_example` 使用 Conan 依赖 `imgui/1.93.0-docking` 和 `glfw/3.4`，通过 GLFW + OpenGL 3 后端显示官方 ImGui Demo，并启用 Docking 和多窗口。可以拖动窗口标题栏停靠，或拖出主窗口成为独立窗口；需要支持 OpenGL 3.0 的图形环境（macOS 为 OpenGL 3.2）。
+
+Linux 默认使用 X11，还需要 OpenGL 和 X11/XCB 系统开发包。首次安装可显式允许 Conan 调用系统包管理器补齐依赖（可能需要 sudo，Linux CI 也使用此选项）：
+
+```sh
+cmake -DCONAN_INSTALL_SYSTEM_DEPS=ON -P conan_install.cmake
+```
+
 在项目根目录安装依赖并构建 Release 示例：
 
 ```sh
 cmake -P conan_install.cmake
 cmake --preset Release
-cmake --build --preset Release --target cli11_example spdlog_example fmt_example
+cmake --build --preset Release --target cli11_example spdlog_example fmt_example imgui_example
 ```
 
 在 PowerShell 中运行：
@@ -103,6 +111,7 @@ cmake --build --preset Release --target cli11_example spdlog_example fmt_example
 .\build\Release\examples\cli11_example.exe --name Prism --count 2 --excited
 .\build\Release\examples\spdlog_example.exe
 .\build\Release\examples\fmt_example.exe
+.\build\Release\examples\imgui_example.exe
 ```
 
 在 Linux 和 macOS 上使用 `./build/Release/examples/` 下的同名程序，省略 `.exe` 后缀。

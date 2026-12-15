@@ -100,7 +100,7 @@ jobs:
         run: conan remote add conancenter https://center2.conan.io --force
 
       - name: Install Release dependencies
-        run: cmake -DCMAKE_BUILD_TYPE=Release "-DCONAN_HOST_PROFILE=${{ matrix.profile }}" -P conan_install.cmake
+        run: cmake -DCMAKE_BUILD_TYPE=Release "-DCONAN_HOST_PROFILE=${{ matrix.profile }}" "-DCONAN_INSTALL_SYSTEM_DEPS=${{ runner.os == 'Linux' && 'ON' || 'OFF' }}" -P conan_install.cmake
 
       - name: Configure Release
         run: cmake --preset Release

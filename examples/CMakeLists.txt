@@ -10,3 +10,17 @@ target_link_libraries(spdlog_example PRIVATE spdlog::spdlog)
 
 add_executable(fmt_example fmt_example.cpp)
 target_link_libraries(fmt_example PRIVATE fmt::fmt)
+
+find_package(glfw3 CONFIG REQUIRED)
+find_package(OpenGL REQUIRED)
+
+add_executable(imgui_example
+  imgui_example.cpp
+  "${IMGUI_BINDINGS_DIR}/imgui_impl_glfw.cpp"
+  "${IMGUI_BINDINGS_DIR}/imgui_impl_opengl3.cpp"
+)
+target_include_directories(imgui_example PRIVATE "${IMGUI_BINDINGS_DIR}")
+target_link_libraries(imgui_example PRIVATE imgui::imgui glfw OpenGL::GL)
+if(APPLE)
+  target_compile_definitions(imgui_example PRIVATE GL_SILENCE_DEPRECATION)
+endif()

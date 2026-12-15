@@ -4,6 +4,7 @@ project(Palette LANGUAGES CXX)
 find_package(fmt CONFIG REQUIRED)
 find_package(CLI11 CONFIG REQUIRED)
 find_package(spdlog CONFIG REQUIRED)
+find_package(imgui CONFIG REQUIRED)
 
 add_library(prism_core STATIC src/greeting.cpp)
 target_include_directories(prism_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
